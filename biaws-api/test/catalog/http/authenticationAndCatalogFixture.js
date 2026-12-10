@@ -180,6 +180,42 @@ export async function authenticationAndCatalogFixture(scenarioContext) {
     })
   ).deployment;
 
+  const publicationsPath = `/api/catalog/deployments/${deployment.id}/publications`;
+  const { publication: first } = await mutate(publicationsPath, { version: "1.0.0", status: "deployed" });
+  const { publication: second } = await mutate(publicationsPath, {
+    version: "2.0.0",
+    status: "planned",
+    revision: "def456",
+    description: "Release notes",
+  });
+  const secondPath = `${publicationsPath}/${second.id}`;
+  const statusRequest = { method: "PATCH", body: { status: "deployed" }, origin: true };
+  assert.equal((await request(secondPath, { ...statusRequest, cookie: readerCookie })).status, 403);
+  assert.equal(
+    (await request(secondPath, { ...statusRequest, body: { status: "invalid" }, cookie: adminCookie })).status,
+    422,
+  );
+  const { deployment: promoted } = await patch(secondPath, statusRequest.body);
+  assert.equal(promoted.version, second.version);
+  assert.equal(promoted.source.revision, second.revision);
+  assert.deepEqual(promoted.publications.at(-1), { ...second, status: "deployed" });
+
+  const deletion = { method: "DELETE", origin: true };
+  assert.equal((await request(secondPath, { ...deletion, cookie: readerCookie })).status, 403);
+  const deleted = await request(secondPath, { ...deletion, cookie: adminCookie });
+  assert.equal(deleted.status, 200);
+  const { deployment: remaining } = await deleted.json();
+  assert.equal(remaining.version, first.version);
+  assert.equal(remaining.publications.at(-1).id, first.id);
+  assert.equal((await request(secondPath, { ...deletion, cookie: adminCookie })).status, 404);
+  const storedDeployment = await database
+    .collection(COLLECTION_NAMES.APPLICATION_DEPLOYMENTS)
+    .findOne({ id: deployment.id });
+  assert.equal(
+    storedDeployment.publications.some(({ id }) => id === second.id),
+    false,
+  );
+
   const updatedRuntime = (
     await patch(`/api/catalog/runtimes/${runtime.id}`, {
       key: "primary",

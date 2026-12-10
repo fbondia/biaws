@@ -1,6 +1,7 @@
 import { textValue } from "../helpers/text.js";
 import { z } from "zod";
 import { DOCUMENT_TYPES } from "../../../shared/documentTypes.js";
+import { PUBLICATION_STATUSES } from "../../../shared/index.js";
 
 export const documentConversionBodySchema = z
   .object({
@@ -125,6 +126,13 @@ export const domainBodySchemas = {
 export type ContractDomain = keyof typeof domainBodySchemas;
 
 export function operationBodySchema(domain: ContractDomain, method: string, routePath: string): z.ZodType {
+  if (
+    domain === "catalogTopologyRouter" &&
+    method === "patch" &&
+    routePath === "/deployments/:deploymentId/publications/:publicationId"
+  ) {
+    return z.object({ status: z.enum(PUBLICATION_STATUSES) }).strict();
+  }
   if (domain === "knowledgeRecordsRouter" && method === "post" && routePath === "/documents/:id/convert") {
     return documentConversionBodySchema;
   }

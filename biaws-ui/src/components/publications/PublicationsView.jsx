@@ -1,8 +1,22 @@
 import { useEntityState } from "../../navigation/useEntityState.js";
-import { Boxes, ChevronRight, CloudCog, Folder, FolderOpen, Layers3, Plus, RefreshCw, Send } from "lucide-react";
+import {
+  Boxes,
+  ChevronDown,
+  ChevronRight,
+  CloudCog,
+  Folder,
+  FolderOpen,
+  Layers3,
+  Plus,
+  RefreshCw,
+  Send,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import {
+  createDeploymentPublication,
+  deleteDeploymentPublication,
   fetchApplication,
   fetchComponent,
   fetchDeployment,
@@ -11,8 +25,9 @@ import {
   fetchDeployments,
   fetchResourceCollections,
   fetchWorkspaces,
-  updateDeployment,
+  updateDeploymentPublication,
 } from "../../api.js";
+import { useMessages } from "../../infrastructure/messages/MessagesProvider.jsx";
 import { hasPermission } from "../../permissions.js";
 import "../../styles/features/catalog/index.css";
 import "../../styles/features/monitoring-center.css";
@@ -138,38 +153,47 @@ function CollectionNavigation({ collections, onSelect, selectedId, showRoot }) {
 }
 
 function PublicationPanel({ actor, deployment, onSaved }) {
+  const { confirm } = useMessages();
   const [draft, setDraft] = useState(EMPTY_PUBLICATION);
-  const [saving, setSaving] = useState(false);
+  const [pendingAction, setPendingAction] = useState("");
   const [error, setError] = useState("");
-  const canUpdate = hasPermission(actor, "deployments.update");
-  const publicationItems = publicationHistory(deployment);
-  const publications = [...publicationItems].reverse();
+  const canUpdate = hasPermission(actor, "deployments.update") && deployment.status !== "archived";
+  const publications = [...publicationHistory(deployment)].reverse();
+  const saving = Boolean(pendingAction);
 
-  useEffect(() => {
-    setDraft(EMPTY_PUBLICATION);
-    setError("");
-  }, [deployment.id]);
-
-  async function addPublication(event) {
-    event.preventDefault();
-    if (!draft.version.trim()) return;
-    setSaving(true);
+  async function savePublication(action, request) {
+    if (!canUpdate || saving) return;
+    setPendingAction(action);
     setError("");
     try {
-      const result = await updateDeployment(deployment.id, {
-        publications: [
-          ...publicationItems,
-          {
-            ...draft,
-            publishedAt: draft.publishedAt ? new Date(draft.publishedAt).toISOString() : undefined,
-          },
-        ],
-      });
+      const result = await request();
       onSaved(result.deployment);
     } catch (saveError) {
       setError(saveError.message);
     } finally {
-      setSaving(false);
+      setPendingAction("");
+    }
+  }
+
+  function addPublication(event) {
+    event.preventDefault();
+    if (!draft.version.trim()) return;
+    return savePublication("create", () =>
+      createDeploymentPublication(deployment.id, {
+        ...draft,
+        publishedAt: draft.publishedAt ? new Date(draft.publishedAt).toISOString() : undefined,
+      }),
+    );
+  }
+
+  async function removePublication(publication) {
+    const confirmed = await confirm({
+      message: `Excluir o registro da publicação “${publication.version}”?`,
+      confirmLabel: "Excluir",
+      tone: "danger",
+    });
+    if (confirmed) {
+      await savePublication("delete", () => deleteDeploymentPublication(deployment.id, publication.id));
     }
   }
 
@@ -183,6 +207,11 @@ function PublicationPanel({ actor, deployment, onSaved }) {
         </div>
         <span className={`publicationDeploymentStatus ${deployment.status}`}>{deployment.status}</span>
       </header>
+      {error ? (
+        <div className="errorBox publicationError" role="alert">
+          {error}
+        </div>
+      ) : null}
       <div className="publicationWorkspaceGrid">
         <section className="publicationHistory">
           <header>
@@ -200,21 +229,60 @@ function PublicationPanel({ actor, deployment, onSaved }) {
             </div>
           ) : (
             <ol>
-              {publications.map((publication) => (
-                <li key={publication.id}>
-                  <div className="publicationMetadata">
-                    <strong>{publication.version}</strong>
-                    <span className={`publicationStatus ${publication.status || "deployed"}`}>
-                      {publication.status || "deployed"}
-                    </span>
-                  </div>
-                  <small>
-                    {formatDate(publication.publishedAt)}
-                    {publication.revision ? ` · ${publication.revision}` : ""}
-                  </small>
-                  {publication.description ? <MarkdownPreview value={publication.description} /> : null}
-                </li>
-              ))}
+              {publications.map((publication) => {
+                const status = publication.status || "deployed";
+                return (
+                  <li key={publication.id}>
+                    <div className="publicationMetadata">
+                      <strong>{publication.version}</strong>
+                      {canUpdate ? (
+                        <div className="publicationActions">
+                          <div className="publicationStatusControl">
+                            <select
+                              aria-label={`Status da publicação ${publication.version}`}
+                              className={`publicationStatus ${status}`}
+                              disabled={saving}
+                              onChange={(event) => {
+                                const nextStatus = event.target.value;
+                                void savePublication("update", () =>
+                                  updateDeploymentPublication(deployment.id, publication.id, nextStatus),
+                                );
+                              }}
+                              value={status}
+                            >
+                              {PUBLICATION_STATUSES.map(({ value, label }) => (
+                                <option key={value} value={value}>
+                                  {label}
+                                </option>
+                              ))}
+                            </select>
+                            <ChevronDown aria-hidden="true" size={12} />
+                          </div>
+                          <button
+                            aria-label={`Excluir publicação ${publication.version}`}
+                            className="iconButton dangerIconButton"
+                            disabled={saving}
+                            onClick={() => removePublication(publication)}
+                            title="Excluir publicação"
+                            type="button"
+                          >
+                            <Trash2 aria-hidden="true" size={15} />
+                          </button>
+                        </div>
+                      ) : (
+                        <span className={`publicationStatus ${status}`}>
+                          {PUBLICATION_STATUSES.find(({ value }) => value === status)?.label || status}
+                        </span>
+                      )}
+                    </div>
+                    <small>
+                      {formatDate(publication.publishedAt)}
+                      {publication.revision ? ` · ${publication.revision}` : ""}
+                    </small>
+                    {publication.description ? <MarkdownPreview value={publication.description} /> : null}
+                  </li>
+                );
+              })}
             </ol>
           )}
         </section>
@@ -224,11 +292,6 @@ function PublicationPanel({ actor, deployment, onSaved }) {
             <h3>Registrar no deployment</h3>
           </header>
           {!canUpdate ? <p className="publicationReadOnly">Você tem acesso de leitura às publicações.</p> : null}
-          {error ? (
-            <div className="errorBox" role="alert">
-              {error}
-            </div>
-          ) : null}
           <label className="field">
             <span>Versão</span>
             <input
@@ -291,7 +354,7 @@ function PublicationPanel({ actor, deployment, onSaved }) {
           </label>
           <div className="field">
             <span>Descrição (Markdown)</span>
-            {canUpdate && !saving ? (
+            {canUpdate && pendingAction !== "create" ? (
               <MarkdownEditor
                 ariaLabel="Descrição da publicação"
                 initialMode="text"
@@ -304,7 +367,7 @@ function PublicationPanel({ actor, deployment, onSaved }) {
           </div>
           <button className="primaryButton" disabled={!canUpdate || saving || !draft.version.trim()} type="submit">
             <Plus size={16} />
-            {saving ? "Registrando…" : "Registrar publicação"}
+            {pendingAction === "create" ? "Registrando…" : "Registrar publicação"}
           </button>
         </form>
       </div>
@@ -430,14 +493,16 @@ export function PublicationsView({ actor }) {
   }
   function saveDeployment(next) {
     setDeploymentsByApplication((current) => {
+      const items = current.get(next.applicationId);
+      if (!items) return current;
       const result = new Map(current);
       result.set(
-        application.id,
-        (result.get(application.id) || []).map((item) => (item.id === next.id ? next : item)),
+        next.applicationId,
+        items.map((item) => (item.id === next.id ? next : item)),
       );
       return result;
     });
-    setDeployment(next);
+    setDeployment((current) => (current?.id === next.id ? next : current));
   }
   return (
     <section className="monitoringCenterPage publicationsPage">

@@ -70,6 +70,46 @@
   justify-content: space-between;
   gap: 10px;
 }
+.publicationMetadata > strong {
+  overflow-wrap: anywhere;
+}
+.publicationActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.publicationActions > .iconButton {
+  width: 32px;
+  height: 32px;
+}
+.publicationStatusControl {
+  position: relative;
+  color: var(--color-text-muted);
+}
+.publicationStatusControl > select {
+  appearance: none;
+  border: 1px solid transparent;
+  padding: 5px 24px 5px 8px;
+  cursor: pointer;
+}
+.publicationStatusControl > select:hover:enabled {
+  border-color: currentColor;
+}
+.publicationStatusControl > select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.publicationStatusControl > svg {
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.publicationError {
+  margin: 16px 24px 0;
+}
 .publicationHistory > ol > li > small {
   display: block;
   color: var(--color-text-muted);

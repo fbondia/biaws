@@ -1,6 +1,11 @@
 import type { DeploymentState, DeploymentSource } from "../../types/topology.js";
 import type { Actor } from "../../types/http.js";
-import { normalizeAppendOnlyHistory, legacyPublications, normalizePublication } from "./publications/normalization.js";
+import {
+  deployedPublicationFields,
+  legacyPublications,
+  normalizeAppendOnlyHistory,
+  normalizePublication,
+} from "./publications/normalization.js";
 import { MUTABLE_DEPLOYMENT_STATUSES } from "./constants.js";
 import { CATALOG_LIMITS, DEPLOYMENT_ENVIRONMENTS } from "../../../../shared/index.js";
 import {
@@ -84,9 +89,13 @@ export function normalizeDeploymentInput(
       normalizePublication({ ...item, repositoryId: item.repositoryId || repositoryId }, index, context),
     value: payload.publications,
   });
-  const latestDeployedPublication = publications.findLast(
-    (publication: { status: string }) => !publication.status || publication.status === "deployed",
-  );
+  const release = publications.length
+    ? deployedPublicationFields(publications, repositoryId)
+    : {
+        version: optionalText(payload.version ?? current?.version, "version"),
+        source: { repositoryId, revision: normalizeSource(payload.source, current?.source).revision },
+        deployedAt: normalizeDate(payload.deployedAt, "deployedAt", current?.deployedAt),
+      };
   return {
     key: normalizeKey(payload.key, current?.key),
     name: requiredText(payload.name ?? current?.name, "name", CATALOG_LIMITS.name),
@@ -99,18 +108,7 @@ export function normalizeDeploymentInput(
     ),
     repositoryId,
     publications,
-    version: publications.length
-      ? latestDeployedPublication?.version || ""
-      : optionalText(payload.version ?? current?.version, "version"),
-    source: {
-      repositoryId,
-      revision: publications.length
-        ? latestDeployedPublication?.revision || ""
-        : normalizeSource(payload.source, current?.source).revision,
-    },
+    ...release,
     status: normalizeEnum(payload.status, "status", MUTABLE_DEPLOYMENT_STATUSES, current?.status || "planned"),
-    deployedAt: publications.length
-      ? latestDeployedPublication?.publishedAt || null
-      : normalizeDate(payload.deployedAt, "deployedAt", current?.deployedAt),
   };
 }

@@ -12,7 +12,7 @@ export {
   deleteDeployment,
 } from "./mutations.js";
 
-export { recordDeploymentPublication } from "./publications/mutations.js";
+export { mutateDeploymentPublication, recordDeploymentPublication } from "./publications/mutations.js";
 
 export { normalizeRuntimeInput } from "./runtimes/normalization.js";
 

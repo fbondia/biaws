@@ -66,6 +66,7 @@ export async function updateDeployment(
         workspaceId: current.workspaceId,
         applicationId: current.applicationId,
         status: { $ne: "archived" },
+        publications: current.publications === undefined ? { $exists: false } : { $eq: current.publications },
       },
       {
         $set: {

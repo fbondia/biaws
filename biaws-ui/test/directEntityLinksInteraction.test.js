@@ -88,7 +88,7 @@ async function mount(path, options = {}) {
   globalThis.fetch = async (url, request) => {
     const { pathname: path, searchParams } = new URL(url);
     calls.push({ path, method: request.method || "GET", workspaceId: request.headers["X-Biaws-Workspace-Id"] });
-    const customResponse = options.respond?.(path, searchParams);
+    const customResponse = options.respond?.(path, searchParams, request);
     if (customResponse) return customResponse;
     if (path === "/api/requests/MEL42")
       return Response.json({
@@ -473,6 +473,49 @@ test("publication direct links select the deployment outside the current applica
   });
   await until(() => document.body.textContent.includes("Deployment direto"));
   assert.equal(window.location.pathname, "/operation/environment/publications/production");
+});
+test("publication chips update status and deletion requires confirmation", async () => {
+  const item = { id: "publication-id", version: "2.0.0", status: "planned" };
+  const publicationPath = `/api/catalog/deployments/${directDeployment.id}/publications/${item.id}`;
+  const mutations = [];
+  await mount("/operation/environment/publications/production?workspaceId=workspace-a", {
+    actor: actor("workspace-a", ["applications.read", "components.read", "deployments.read", "deployments.update"]),
+    resolveActor: null,
+    respond(path, _params, request) {
+      if (path === "/api/catalog/deployments/production") {
+        return Response.json({ deployment: { ...directDeployment, publications: [item] } });
+      }
+      if (path !== publicationPath) return environmentResponse(path);
+      mutations.push(request.method);
+      if (request.method === "PATCH") {
+        assert.deepEqual(JSON.parse(request.body), { status: "deployed" });
+        return Response.json({
+          deployment: { ...directDeployment, version: item.version, publications: [{ ...item, status: "deployed" }] },
+        });
+      }
+      return Response.json({ deployment: directDeployment });
+    },
+  });
+  const chip = () => document.querySelector('select[aria-label="Status da publicação 2.0.0"]');
+  const remove = () => document.querySelector('button[aria-label="Excluir publicação 2.0.0"]');
+  await until(() => chip()?.value === "planned");
+  await module.act(async () => {
+    chip().value = "deployed";
+    chip().dispatchEvent(new window.Event("change", { bubbles: true }));
+  });
+  await until(() => document.body.textContent.includes("Versão implantada: 2.0.0"));
+  assert.equal(chip().value, "deployed");
+  await module.act(async () => remove().click());
+  const dialog = () => document.querySelector(".messagesDialog");
+  assert.match(dialog().textContent, /Excluir o registro da publicação “2\.0\.0”/);
+  await module.act(async () => dialog().querySelector(".secondaryButton").click());
+  assert.ok(chip());
+  assert.deepEqual(mutations, ["PATCH"]);
+  await module.act(async () => remove().click());
+  await module.act(async () => dialog().querySelector('button[type="submit"]').click());
+  await until(() => document.body.textContent.includes("Nenhuma publicação registrada"));
+  assert.deepEqual(mutations, ["PATCH", "DELETE"]);
+  assert.ok(document.body.textContent.includes("Nenhuma versão implantada."));
 });
 test("global workspace details load directly outside the current workspace page", async () => {
   const globalActor = { ...actor("workspace-a", []), platformPermissions: ["platform.workspaces.manage"] };

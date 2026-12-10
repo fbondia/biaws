@@ -148,6 +148,23 @@ export const createDeployment = (applicationId, deployment) =>
   createApplicationEntity(applicationId, "deployments", deployment);
 export const updateDeployment = (deploymentId, deployment) =>
   updateCatalogEntity("deployments", deploymentId, deployment);
+
+function deploymentPublicationsPath(deploymentId) {
+  return `/api/catalog/deployments/${encodeURIComponent(deploymentId)}/publications`;
+}
+
+export const createDeploymentPublication = (deploymentId, publication) =>
+  sendJson(deploymentPublicationsPath(deploymentId), publication, undefined, "POST");
+export const updateDeploymentPublication = (deploymentId, publicationId, status) =>
+  sendJson(
+    `${deploymentPublicationsPath(deploymentId)}/${encodeURIComponent(publicationId)}`,
+    { status },
+    undefined,
+    "PATCH",
+  );
+export const deleteDeploymentPublication = (deploymentId, publicationId) =>
+  deleteJson(`${deploymentPublicationsPath(deploymentId)}/${encodeURIComponent(publicationId)}`);
+
 export const archiveDeployment = (deploymentId) => archiveCatalogEntity("deployments", deploymentId);
 export const restoreDeployment = (deploymentId) => restoreCatalogEntity("deployments", deploymentId);
 export const deleteDeployment = (deploymentId) => deleteCatalogEntity("deployments", deploymentId);

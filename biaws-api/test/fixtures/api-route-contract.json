@@ -275,6 +275,16 @@
       "handlers": 2
     },
     {
+      "path": "/deployments/:deploymentId/publications/:publicationId",
+      "methods": ["patch"],
+      "handlers": 2
+    },
+    {
+      "path": "/deployments/:deploymentId/publications/:publicationId",
+      "methods": ["delete"],
+      "handlers": 2
+    },
+    {
       "path": "/deployments/:deploymentId/archive",
       "methods": ["patch"],
       "handlers": 2

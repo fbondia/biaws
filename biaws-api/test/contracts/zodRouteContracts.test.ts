@@ -18,8 +18,8 @@ import { availablePort } from "../support/integration.js";
 
 test("every protected route has parameter, query, body and public response schemas", () => {
   const contracts = collectRouteContracts(contractRouters);
-  assert.equal(contracts.length, 253);
-  assert.equal(new Set(contracts.map(({ method, path }) => `${method} ${path}`)).size, 253);
+  assert.equal(contracts.length, 255);
+  assert.equal(new Set(contracts.map(({ method, path }) => `${method} ${path}`)).size, contracts.length);
   for (const contract of contracts) {
     assert.ok(contract.params);
     assert.ok(contract.query);

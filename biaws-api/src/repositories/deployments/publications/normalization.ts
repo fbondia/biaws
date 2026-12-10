@@ -33,6 +33,15 @@ export function legacyPublications(current: DeploymentState | null): Publication
   ];
 }
 
+export function deployedPublicationFields(publications: Publication[], repositoryId: string | null) {
+  const latest = publications.findLast((publication) => !publication.status || publication.status === "deployed");
+  return {
+    version: latest?.version || "",
+    source: { repositoryId, revision: latest?.revision || "" },
+    deployedAt: latest?.publishedAt || null,
+  };
+}
+
 export function normalizeAppendOnlyHistory({
   actor,
   current = [],

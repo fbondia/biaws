@@ -1,12 +1,13 @@
 import type { Actor } from "../../../types/http.js";
-import type { DeploymentSource } from "../../../types/topology.js";
+import type { DeploymentDocument, DeploymentSource } from "../../../types/topology.js";
 import { getDeployment } from "../queries.js";
-import { legacyPublications, normalizePublication } from "./normalization.js";
+import { deployedPublicationFields, legacyPublications, normalizePublication } from "./normalization.js";
 import { MAX_HISTORY_ITEMS } from "../constants.js";
 import { validateDeploymentRelationships } from "../context.js";
 import { randomUUID } from "node:crypto";
 import { actorId } from "../../shared/topology/lifecycle.js";
 import { createCatalogError } from "../../shared/topology/errors.js";
+import { normalizeDocument } from "../../shared/topology/normalization.js";
 import { getTopologyCollections } from "../../shared/topology/storage.js";
 import { requireOperationalApplication } from "../../shared/topology/context.js";
 
@@ -106,4 +107,57 @@ export async function recordDeploymentPublication(
     );
   }
   return getDeployment(current.id);
+}
+
+export async function mutateDeploymentPublication(
+  current: DeploymentDocument,
+  publicationId: string,
+  status: string | null,
+  actor: Partial<Actor> = {},
+) {
+  if (current.status === "archived") {
+    throw createCatalogError(409, "DEPLOYMENT_ARCHIVED", "Deployment is archived");
+  }
+  const history = legacyPublications(current);
+  const index = history.findIndex(({ id }) => id === publicationId);
+  if (index < 0) {
+    throw createCatalogError(404, "DEPLOYMENT_PUBLICATION_NOT_FOUND", "Publication not found");
+  }
+  await requireOperationalApplication(current.applicationId, {
+    active: true,
+    workspaceId: current.workspaceId,
+  });
+
+  const publications = history.slice();
+  if (status === null) publications.splice(index, 1);
+  else publications[index] = { ...publications[index], status };
+
+  const { deployments } = await getTopologyCollections();
+  const updated = await deployments.findOneAndUpdate(
+    {
+      id: current.id,
+      workspaceId: current.workspaceId,
+      applicationId: current.applicationId,
+      status: { $ne: "archived" },
+      updatedAt: current.updatedAt ?? { $exists: false },
+      publications: current.publications === undefined ? { $exists: false } : { $eq: current.publications },
+    },
+    {
+      $set: {
+        publications,
+        ...deployedPublicationFields(publications, current.repositoryId ?? current.source?.repositoryId ?? null),
+        updatedAt: new Date(),
+        updatedBy: actorId(actor),
+      },
+    },
+    { returnDocument: "after" },
+  );
+  if (!updated) {
+    throw createCatalogError(
+      409,
+      "DEPLOYMENT_PUBLICATION_CONFLICT",
+      "Deployment changed concurrently; reload and try again",
+    );
+  }
+  return normalizeDocument(updated);
 }

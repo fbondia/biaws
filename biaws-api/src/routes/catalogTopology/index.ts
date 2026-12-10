@@ -32,6 +32,8 @@ import { registerCreateApplicationsDeployment } from "./applications/createAppli
 import { registerGetDeployment } from "./deployments/getDeployment.js";
 import { registerUpdateDeployment } from "./deployments/updateDeployment.js";
 import { registerCreateDeploymentsPublication } from "./deployments/createDeploymentsPublication.js";
+import { registerUpdateDeploymentsPublication } from "./deployments/updateDeploymentsPublication.js";
+import { registerDeleteDeploymentsPublication } from "./deployments/deleteDeploymentsPublication.js";
 import { registerUpdateDeploymentsArchive } from "./deployments/updateDeploymentsArchive.js";
 import { registerListDeploymentsRuntimes } from "./deployments/listDeploymentsRuntimes.js";
 import { registerCreateDeploymentsRuntime } from "./deployments/createDeploymentsRuntime.js";
@@ -87,6 +89,8 @@ registerCreateApplicationsDeployment(catalogTopologyRouter);
 registerGetDeployment(catalogTopologyRouter);
 registerUpdateDeployment(catalogTopologyRouter);
 registerCreateDeploymentsPublication(catalogTopologyRouter);
+registerUpdateDeploymentsPublication(catalogTopologyRouter);
+registerDeleteDeploymentsPublication(catalogTopologyRouter);
 registerUpdateDeploymentsArchive(catalogTopologyRouter);
 registerListDeploymentsRuntimes(catalogTopologyRouter);
 registerCreateDeploymentsRuntime(catalogTopologyRouter);

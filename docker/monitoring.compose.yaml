@@ -38,7 +38,7 @@ services:
     tmpfs:
       - /tmp:size=16m,mode=1777
     volumes:
-      - ${BIAWS_MONITOR_WORKSPACE_DIR:?Configure BIAWS_MONITOR_WORKSPACE_DIR}/secrets:/run/secrets:ro
+      - ${BIAWS_MONITOR_WORKSPACE_DIR:?Configure BIAWS_MONITOR_WORKSPACE_DIR}/secrets:/run/secrets:ro,z
       - ${BIAWS_MONITOR_WORKSPACE_DIR:?Configure BIAWS_MONITOR_WORKSPACE_DIR}/scripts:/opt/biaws-monitor-scripts:ro
     networks:
       - biaws-api

@@ -67,9 +67,14 @@ services:
       - ${BIAWS_REQUEST_FILES_PATH:-request-files}:/data/requests
       - ${BIAWS_DOCUMENT_FILES_PATH:-procedure-files}:/data/documents
       - ${BIAWS_SECRET_FILES_PATH:-secret-files}:/data/secrets
-    secrets:
-      - source: biaws_master_key
-        target: biaws-master-key
+      - type: bind
+        source: ${BIAWS_SECRETS_KEY_PATH:-./.secrets-master-key}
+        target: /run/secrets/biaws-master-key
+        read_only: true
+        bind:
+          create_host_path: false
+          # The API and the temporary backup and restore containers share this file.
+          selinux: z
     healthcheck:
       test:
         [
@@ -163,7 +168,3 @@ volumes:
   request-files:
   procedure-files:
   secret-files:
-
-secrets:
-  biaws_master_key:
-    file: ${BIAWS_SECRETS_KEY_PATH:-.secrets-master-key}

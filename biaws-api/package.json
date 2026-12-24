@@ -40,21 +40,21 @@
     "build:test": "node scripts/build.mjs --tests"
   },
   "dependencies": {
-    "@asteasolutions/zod-to-openapi": "9.1.0",
-    "@better-auth/api-key": "1.7.7",
-    "@better-auth/cimd": "1.7.7",
-    "@better-auth/core": "1.7.7",
-    "@better-auth/mcp": "1.7.7",
-    "@better-auth/mongo-adapter": "1.7.7",
-    "@better-auth/oauth-provider": "1.7.7",
+    "@asteasolutions/zod-to-openapi": "9.3.0",
+    "@better-auth/api-key": "1.7.31",
+    "@better-auth/cimd": "1.7.31",
+    "@better-auth/core": "1.7.31",
+    "@better-auth/mcp": "1.7.31",
+    "@better-auth/mongo-adapter": "1.7.31",
+    "@better-auth/oauth-provider": "1.7.31",
     "@node-rs/argon2": "2.2.2",
-    "better-auth": "1.7.7",
-    "better-call": "1.4.0",
+    "better-auth": "1.7.31",
+    "better-call": "1.4.9",
     "cors": "^2.8.5",
     "express": "^5.3.0",
-    "jsonata": "2.2.2",
-    "mailparser": "^3.9.39",
-    "mongodb": "^7.8.0",
+    "jsonata": "2.3.3",
+    "mailparser": "^3.15.7",
+    "mongodb": "^7.10.1",
     "multer": "^2.4.0",
     "swagger-ui-express": "5.0.1",
     "zod": "4.6.7"
@@ -65,12 +65,12 @@
   "devDependencies": {
     "@types/cors": "2.8.19",
     "@types/express": "5.0.6",
-    "@types/mailparser": "3.9.0",
+    "@types/mailparser": "3.10.0",
     "@types/multer": "2.3.0",
-    "@types/node": "26.6.5",
+    "@types/node": "26.6.12",
     "@types/swagger-ui-express": "4.1.8",
-    "prettier": "^3.9.10",
-    "tsx": "4.23.15",
-    "typescript": "7.0.2"
+    "prettier": "^3.10.3",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2"
   }
 }
